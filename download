@@ -1,0 +1,22 @@
+# Qt / qmake 编译产物
+*.o
+*.obj
+moc_*.cpp
+moc_*.h
+qrc_*.cpp
+ui_*.h
+.qmake.stash
+qmake.stash
+Makefile
+Makefile.*
+object_script.*
+*.exe
+*.dll
+release/
+debug/
+build/
+
+# Qt Creator 用户配置
+*.pro.user
+*.pro.user.*
+*.autosave
