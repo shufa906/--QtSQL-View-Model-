@@ -2,11 +2,12 @@
 #define LOGINWIDGET_H
 
 #include <QWidget>
+#include "userrepository.h"
 
 class QLineEdit;
 class QLabel;
 
-// 登录页骨架：先摆控件、定样式，登录动作暂时只做提示
+// 登录页：账号校验、注册入口都在这里
 class LoginWidget : public QWidget
 {
     Q_OBJECT
@@ -16,8 +17,7 @@ public:
     void clearInputs();
 
 signals:
-    // 登录通过后把用户名抛给主窗口，由主窗口决定切到哪一页
-    void loginSucceeded(const QString &userName);
+    void loginSucceeded(const UserInfo &user);
 
 private slots:
     void doLogin();

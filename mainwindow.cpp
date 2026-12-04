@@ -97,22 +97,22 @@ void MainWindow::switchPage(QWidget *page, const QString &title)
 
 void MainWindow::showLogin()
 {
-    m_userName.clear();
+    m_currentUser = UserInfo();
     m_userLabel->setText(QStringLiteral("未登录"));
     switchPage(m_loginPage, QStringLiteral("登录"));
     m_loginPage->clearInputs();
 }
 
-void MainWindow::handleLoginSuccess(const QString &userName)
+void MainWindow::handleLoginSuccess(const UserInfo &user)
 {
-    m_userName = userName;
-    m_userLabel->setText(QStringLiteral("当前用户：%1").arg(userName));
+    m_currentUser = user;
+    m_userLabel->setText(QStringLiteral("当前用户：%1").arg(user.fullName));
     showWelcome();
 }
 
 void MainWindow::showWelcome()
 {
-    if (m_userName.isEmpty()) {
+    if (!m_currentUser.isValid()) {
         showLogin();
         return;
     }

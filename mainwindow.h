@@ -2,7 +2,7 @@
 #define MAINWINDOW_H
 
 #include <QMainWindow>
-#include <QString>
+#include "userrepository.h"
 
 class QStackedWidget;
 class QLabel;
@@ -18,7 +18,7 @@ public:
     explicit MainWindow(QWidget *parent = nullptr);
 
 private slots:
-    void handleLoginSuccess(const QString &userName);
+    void handleLoginSuccess(const UserInfo &user);
     void showLogin();
     void showWelcome();
     void openPatientPage();
@@ -41,7 +41,7 @@ private:
     QAction *m_backAction;
     QAction *m_logoutAction;
 
-    QString m_userName;
+    UserInfo m_currentUser;
 };
 
 #endif // MAINWINDOW_H

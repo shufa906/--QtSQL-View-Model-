@@ -12,6 +12,7 @@ INCLUDEPATH += $$PWD/model $$PWD/view
 
 HEADERS += \
     model/database.h \
+    model/userrepository.h \
     view/connectiondialog.h \
     view/loginwidget.h \
     view/welcomewidget.h \
@@ -20,6 +21,7 @@ HEADERS += \
 SOURCES += \
     main.cpp \
     model/database.cpp \
+    model/userrepository.cpp \
     view/connectiondialog.cpp \
     view/loginwidget.cpp \
     view/welcomewidget.cpp \
