@@ -1,7 +1,11 @@
 #include "patientwidget.h"
+#include "patientdelegate.h"
+#include "patientdialog.h"
 #include "patientrepository.h"
+#include "historyrepository.h"
 #include "database.h"
 
+#include <QComboBox>
 #include <QDate>
 #include <QDateTime>
 #include <QHBoxLayout>
@@ -30,7 +34,7 @@ PatientTableModel::PatientTableModel(QObject *parent, QSqlDatabase db)
 
 QVariant PatientTableModel::data(const QModelIndex &index, int role) const
 {
-    // 显示层做转换，编辑层仍用原始值
+    // 显示层做转换，编辑层仍用原始值，代理才能正确回写
     if (role == Qt::DisplayRole) {
         if (index.column() == 3) {
             return QSqlTableModel::data(index, Qt::EditRole).toInt() == 1
@@ -59,15 +63,23 @@ void PatientWidget::setupUi()
 
     QPushButton *searchButton = new QPushButton(QStringLiteral("查找"), this);
     QPushButton *resetButton = new QPushButton(QStringLiteral("重置"), this);
+    QPushButton *addButton = new QPushButton(QStringLiteral("添加"), this);
     QPushButton *deleteButton = new QPushButton(QStringLiteral("删除"), this);
+    QPushButton *editButton = new QPushButton(QStringLiteral("修改"), this);
+    QPushButton *saveButton = new QPushButton(QStringLiteral("保存表格修改"), this);
+
+    saveButton->setToolTip(QStringLiteral("表格内直接编辑后，点此提交到数据库"));
 
     QHBoxLayout *toolbar = new QHBoxLayout;
     toolbar->addWidget(m_searchEdit);
     toolbar->addWidget(searchButton);
     toolbar->addWidget(resetButton);
     toolbar->addSpacing(20);
+    toolbar->addWidget(addButton);
+    toolbar->addWidget(editButton);
     toolbar->addWidget(deleteButton);
     toolbar->addStretch();
+    toolbar->addWidget(saveButton);
 
     m_table = new QTableView(this);
     m_table->setSelectionBehavior(QAbstractItemView::SelectRows);
@@ -88,7 +100,10 @@ void PatientWidget::setupUi()
 
     connect(searchButton, &QPushButton::clicked, this, &PatientWidget::onSearch);
     connect(resetButton, &QPushButton::clicked, this, &PatientWidget::onResetSearch);
+    connect(addButton, &QPushButton::clicked, this, &PatientWidget::onAddPatient);
+    connect(editButton, &QPushButton::clicked, this, &PatientWidget::onEditPatient);
     connect(deleteButton, &QPushButton::clicked, this, &PatientWidget::onDeletePatient);
+    connect(saveButton, &QPushButton::clicked, this, &PatientWidget::onSubmitTableChanges);
 }
 
 void PatientWidget::setupModel()
@@ -111,6 +126,7 @@ void PatientWidget::setupModel()
 
     m_table->setModel(m_model);
     m_table->setColumnHidden(0, true);
+    m_table->setItemDelegate(new PatientDelegate(this));
     m_table->setColumnWidth(1, 170);
     m_table->setColumnWidth(2, 90);
     m_table->setColumnWidth(4, 100);
@@ -119,6 +135,11 @@ void PatientWidget::setupModel()
     m_table->horizontalHeader()->setStretchLastSection(true);
 
     updateStatus(m_model->rowCount());
+}
+
+void PatientWidget::setCurrentUser(const UserInfo &user)
+{
+    m_currentUser = user;
 }
 
 void PatientWidget::refresh()
@@ -176,11 +197,17 @@ void PatientWidget::onSearch()
     }
 
     reload(PatientRepository::buildFilter(keyword));
+    updateStatus(matched);
 
     if (matched == 0) {
         QMessageBox::information(this, QStringLiteral("查询结果"),
                                  QStringLiteral("没有找到与“%1”匹配的患者记录。").arg(keyword));
     }
+
+    HistoryRepository::logEvent(m_currentUser.id,
+                                QStringLiteral("查询患者，关键字：%1，命中 %2 条")
+                                        .arg(keyword.isEmpty() ? QStringLiteral("（空，显示全部）") : keyword)
+                                        .arg(matched));
 }
 
 void PatientWidget::onResetSearch()
@@ -188,6 +215,89 @@ void PatientWidget::onResetSearch()
     m_searchEdit->clear();
     reload(QString());
     m_searchEdit->setFocus();
+}
+
+void PatientWidget::onAddPatient()
+{
+    PatientDialog dialog(this);
+    if (dialog.exec() != QDialog::Accepted)
+        return;
+
+    QVariantMap values = dialog.patientData();
+    const QString idCard = values.value(QStringLiteral("ID_CARD")).toString();
+
+    QString error;
+    if (PatientRepository::idCardExists(idCard, QString(), &error)) {
+        QMessageBox::warning(this, QStringLiteral("新增失败"),
+                             QStringLiteral("身份证号 %1 已存在，不能重复建档。").arg(idCard));
+        return;
+    }
+    if (!error.isEmpty()) {
+        QMessageBox::critical(this, QStringLiteral("新增失败"), error);
+        return;
+    }
+
+    values.insert(QStringLiteral("ID"), PatientRepository::newId());
+    if (!PatientRepository::insertPatient(values, &error)) {
+        QMessageBox::critical(this, QStringLiteral("新增失败"), error);
+        return;
+    }
+
+    reload(m_activeFilter);
+    HistoryRepository::logEvent(m_currentUser.id,
+                                QStringLiteral("新增患者：%1（%2）")
+                                        .arg(values.value(QStringLiteral("NAME")).toString(),
+                                             idCard));
+    QMessageBox::information(this, QStringLiteral("新增成功"),
+                             QStringLiteral("患者 %1 已建档。").arg(values.value(QStringLiteral("NAME")).toString()));
+}
+
+void PatientWidget::onEditPatient()
+{
+    const int row = selectedRow();
+    if (row < 0) {
+        QMessageBox::warning(this, QStringLiteral("提示"), QStringLiteral("请先在表格中选择一条记录。"));
+        return;
+    }
+
+    const QVariantMap original = recordToMap(row);
+    PatientDialog dialog(this);
+    dialog.setPatient(original);
+    if (dialog.exec() != QDialog::Accepted)
+        return;
+
+    QVariantMap values = dialog.patientData();
+    const QString id = dialog.patientId();
+    const QString idCard = values.value(QStringLiteral("ID_CARD")).toString();
+
+    QString error;
+    if (PatientRepository::idCardExists(idCard, id, &error)) {
+        QMessageBox::warning(this, QStringLiteral("修改失败"),
+                             QStringLiteral("身份证号 %1 已被其他患者使用。").arg(idCard));
+        return;
+    }
+    if (!error.isEmpty()) {
+        QMessageBox::critical(this, QStringLiteral("修改失败"), error);
+        return;
+    }
+
+    if (!PatientRepository::updatePatient(id, values, &error)) {
+        QMessageBox::critical(this, QStringLiteral("修改失败"), error);
+        return;
+    }
+
+    reload(m_activeFilter);
+    // 刷新后把光标定位到刚才修改的记录，避免用户找不到
+    for (int r = 0; r < m_model->rowCount(); ++r) {
+        if (m_model->record(r).value(QStringLiteral("ID")).toString() == id) {
+            m_table->selectRow(r);
+            break;
+        }
+    }
+
+    HistoryRepository::logEvent(m_currentUser.id,
+                                QStringLiteral("修改患者：%1（%2）")
+                                        .arg(values.value(QStringLiteral("NAME")).toString(), idCard));
 }
 
 void PatientWidget::onDeletePatient()
@@ -217,6 +327,24 @@ void PatientWidget::onDeletePatient()
     }
 
     reload(m_activeFilter);
+    HistoryRepository::logEvent(m_currentUser.id,
+                                QStringLiteral("删除患者：%1（%2）").arg(name, idCard));
     QMessageBox::information(this, QStringLiteral("删除成功"),
                              QStringLiteral("患者 %1 的记录已删除。").arg(name));
 }
+
+void PatientWidget::onSubmitTableChanges()
+{
+    if (!m_model->submitAll()) {
+        const QString detail = m_model->lastError().text();
+        m_model->revertAll();
+        QMessageBox::critical(this, QStringLiteral("保存失败"),
+                              QStringLiteral("表格中的数据未能写入数据库：\n%1").arg(detail));
+        return;
+    }
+
+    reload(m_activeFilter);
+    HistoryRepository::logEvent(m_currentUser.id, QStringLiteral("在表格中编辑患者信息并保存"));
+    QMessageBox::information(this, QStringLiteral("保存成功"), QStringLiteral("修改已提交到数据库。"));
+}
+

@@ -4,14 +4,14 @@
 #include <QWidget>
 #include <QSqlDatabase>
 #include <QSqlTableModel>
-#include <QVariantMap>
+#include "userrepository.h"
 
 class QLineEdit;
 class QLabel;
 class QTableView;
 
 // 在 QSqlTableModel 基础上做显示层的格式化：性别 1/0 显示为男/女，
-// 日期统一成 yyyy-MM-dd，身高体重保留一位小数
+// 日期统一成 yyyy-MM-dd，身高体量保留一位小数
 class PatientTableModel : public QSqlTableModel
 {
     Q_OBJECT
@@ -21,19 +21,23 @@ public:
     QVariant data(const QModelIndex &index, int role = Qt::DisplayRole) const override;
 };
 
-// 患者管理页：列表 + 关键字查询 + 删除
+// 患者管理页：列表 + 查询 + 增删改
 class PatientWidget : public QWidget
 {
     Q_OBJECT
 public:
     explicit PatientWidget(QWidget *parent = nullptr);
 
+    void setCurrentUser(const UserInfo &user);
     void refresh();
 
 private slots:
     void onSearch();
     void onResetSearch();
+    void onAddPatient();
+    void onEditPatient();
     void onDeletePatient();
+    void onSubmitTableChanges();
 
 private:
     void setupUi();
@@ -47,6 +51,7 @@ private:
     QTableView *m_table;
     QSqlTableModel *m_model;
     QLabel *m_statusLabel;
+    UserInfo m_currentUser;
     QString m_activeFilter;
 };
 

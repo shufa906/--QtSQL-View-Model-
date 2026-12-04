@@ -10,8 +10,11 @@ class QAction;
 class LoginWidget;
 class WelcomeWidget;
 class PatientWidget;
+class DoctorWidget;
+class DepartmentWidget;
+class HistoryWidget;
 
-// 主窗口：所有页面都放进 QStackedWidget，工具栏用代码构建
+// 主窗口：左侧不做菜单，用 QStackedWidget + 工具栏完成页面切换
 class MainWindow : public QMainWindow
 {
     Q_OBJECT
@@ -20,12 +23,12 @@ public:
 
 private slots:
     void handleLoginSuccess(const UserInfo &user);
-    void showLogin();
     void showWelcome();
-    void openPatientPage();
-    void openDoctorPage();
-    void openDepartmentPage();
-    void openHistoryPage();
+    void showLogin();
+    void showPatients();
+    void showDoctors();
+    void showDepartments();
+    void showHistory();
     void logout();
 
 private:
@@ -37,6 +40,9 @@ private:
     LoginWidget *m_loginPage;
     WelcomeWidget *m_welcomePage;
     PatientWidget *m_patientPage;
+    DoctorWidget *m_doctorPage;
+    DepartmentWidget *m_departmentPage;
+    HistoryWidget *m_historyPage;
 
     QLabel *m_titleLabel;
     QLabel *m_userLabel;

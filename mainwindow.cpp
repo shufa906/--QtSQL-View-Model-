@@ -2,6 +2,10 @@
 #include "loginwidget.h"
 #include "welcomewidget.h"
 #include "patientwidget.h"
+#include "doctorwidget.h"
+#include "departmentwidget.h"
+#include "historywidget.h"
+#include "historyrepository.h"
 
 #include <QAction>
 #include <QLabel>
@@ -9,6 +13,7 @@
 #include <QStackedWidget>
 #include <QStatusBar>
 #include <QToolBar>
+#include <QWidget>
 
 namespace {
 const QString kStudentInfo = QStringLiteral("学号：2024414300111　姓名：林家威");
@@ -27,6 +32,9 @@ MainWindow::MainWindow(QWidget *parent)
     m_stack->addWidget(m_loginPage);
     m_stack->addWidget(m_welcomePage);
     m_stack->addWidget(m_patientPage);
+    m_stack->addWidget(m_doctorPage);
+    m_stack->addWidget(m_departmentPage);
+    m_stack->addWidget(m_historyPage);
     setCentralWidget(m_stack);
 
     statusBar()->showMessage(QStringLiteral("开发者 %1　|　Qt SQL + Model/View 实验").arg(kStudentInfo));
@@ -39,12 +47,15 @@ void MainWindow::setupPages()
     m_loginPage = new LoginWidget(this);
     m_welcomePage = new WelcomeWidget(this);
     m_patientPage = new PatientWidget(this);
+    m_doctorPage = new DoctorWidget(this);
+    m_departmentPage = new DepartmentWidget(this);
+    m_historyPage = new HistoryWidget(this);
 
     connect(m_loginPage, &LoginWidget::loginSucceeded, this, &MainWindow::handleLoginSuccess);
-    connect(m_welcomePage, &WelcomeWidget::patientClicked, this, &MainWindow::openPatientPage);
-    connect(m_welcomePage, &WelcomeWidget::doctorClicked, this, &MainWindow::openDoctorPage);
-    connect(m_welcomePage, &WelcomeWidget::departmentClicked, this, &MainWindow::openDepartmentPage);
-    connect(m_welcomePage, &WelcomeWidget::historyClicked, this, &MainWindow::openHistoryPage);
+    connect(m_welcomePage, &WelcomeWidget::patientClicked, this, &MainWindow::showPatients);
+    connect(m_welcomePage, &WelcomeWidget::doctorClicked, this, &MainWindow::showDoctors);
+    connect(m_welcomePage, &WelcomeWidget::departmentClicked, this, &MainWindow::showDepartments);
+    connect(m_welcomePage, &WelcomeWidget::historyClicked, this, &MainWindow::showHistory);
 }
 
 void MainWindow::setupToolbar()
@@ -110,6 +121,12 @@ void MainWindow::handleLoginSuccess(const UserInfo &user)
 {
     m_currentUser = user;
     m_userLabel->setText(QStringLiteral("当前用户：%1").arg(user.fullName));
+
+    m_patientPage->setCurrentUser(user);
+    m_doctorPage->setCurrentUser(user);
+    m_departmentPage->setCurrentUser(user);
+
+    HistoryRepository::logEvent(user.id, QStringLiteral("登录系统"));
     showWelcome();
 }
 
@@ -119,10 +136,11 @@ void MainWindow::showWelcome()
         showLogin();
         return;
     }
+    m_patientPage->refresh();
     switchPage(m_welcomePage, QStringLiteral("欢迎"));
 }
 
-void MainWindow::openPatientPage()
+void MainWindow::showPatients()
 {
     if (!m_currentUser.isValid())
         return;
@@ -130,22 +148,26 @@ void MainWindow::openPatientPage()
     switchPage(m_patientPage, QStringLiteral("患者管理"));
 }
 
-void MainWindow::openDoctorPage()
+void MainWindow::showDoctors()
 {
-    QMessageBox::information(this, QStringLiteral("医生管理"),
-                             QStringLiteral("医生管理属于选做内容，将在第 7 部分实现。"));
+    if (!m_currentUser.isValid())
+        return;
+    switchPage(m_doctorPage, QStringLiteral("医生管理"));
 }
 
-void MainWindow::openDepartmentPage()
+void MainWindow::showDepartments()
 {
-    QMessageBox::information(this, QStringLiteral("科室管理"),
-                             QStringLiteral("科室管理属于选做内容，将在第 7 部分实现。"));
+    if (!m_currentUser.isValid())
+        return;
+    switchPage(m_departmentPage, QStringLiteral("科室管理"));
 }
 
-void MainWindow::openHistoryPage()
+void MainWindow::showHistory()
 {
-    QMessageBox::information(this, QStringLiteral("操作记录"),
-                             QStringLiteral("操作记录属于选做内容，将在第 7 部分实现。"));
+    if (!m_currentUser.isValid())
+        return;
+    m_historyPage->refresh();
+    switchPage(m_historyPage, QStringLiteral("操作记录"));
 }
 
 void MainWindow::logout()
@@ -155,5 +177,6 @@ void MainWindow::logout()
                               QMessageBox::Yes | QMessageBox::No, QMessageBox::No) != QMessageBox::Yes)
         return;
 
+    HistoryRepository::logEvent(m_currentUser.id, QStringLiteral("退出登录"));
     showLogin();
 }
