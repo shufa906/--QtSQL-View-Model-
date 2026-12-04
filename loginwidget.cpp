@@ -95,8 +95,8 @@ void LoginWidget::doLogin()
         return;
     }
 
-    QMessageBox::information(this, QStringLiteral("登录"),
-                             QStringLiteral("界面已完成。下一步加入数据库模块，再实现真正的登录校验。"));
+    // 这一阶段还没有数据库，先把用户名交给主窗口验证页面切换是否正常
+    emit loginSucceeded(m_userEdit->text().trimmed());
 }
 
 void LoginWidget::doRegister()

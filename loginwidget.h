@@ -15,6 +15,10 @@ public:
 
     void clearInputs();
 
+signals:
+    // 登录通过后把用户名抛给主窗口，由主窗口决定切到哪一页
+    void loginSucceeded(const QString &userName);
+
 private slots:
     void doLogin();
     void doRegister();

@@ -1,4 +1,4 @@
-#include "loginwidget.h"
+#include "mainwindow.h"
 
 #include <QApplication>
 #include <QFont>
@@ -40,10 +40,8 @@ int main(int argc, char *argv[])
             "border-bottom:1px solid #dbe3ed;padding:6px;color:#31485e;}"
             "QToolBar{spacing:4px;}"));
 
-    LoginWidget login;
-    login.setWindowTitle(QStringLiteral("医院诊疗系统 — 2024414300111 林家威"));
-    login.resize(900, 620);
-    login.show();
+    MainWindow window;
+    window.show();
 
     return app.exec();
 }

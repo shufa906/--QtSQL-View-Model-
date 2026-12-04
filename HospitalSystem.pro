@@ -11,8 +11,12 @@ DEFINES += QT_DEPRECATED_WARNINGS
 INCLUDEPATH += $$PWD/view
 
 HEADERS += \
-    view/loginwidget.h
+    view/loginwidget.h \
+    view/welcomewidget.h \
+    view/mainwindow.h
 
 SOURCES += \
     main.cpp \
-    view/loginwidget.cpp
+    view/loginwidget.cpp \
+    view/welcomewidget.cpp \
+    view/mainwindow.cpp
