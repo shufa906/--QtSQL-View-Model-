@@ -1,4 +1,4 @@
-QT += core gui widgets
+QT += core gui sql widgets
 
 TARGET = HospitalSystem
 TEMPLATE = app
@@ -8,15 +8,19 @@ greaterThan(QT_MAJOR_VERSION, 4): QT += widgets
 
 DEFINES += QT_DEPRECATED_WARNINGS
 
-INCLUDEPATH += $$PWD/view
+INCLUDEPATH += $$PWD/model $$PWD/view
 
 HEADERS += \
+    model/database.h \
+    view/connectiondialog.h \
     view/loginwidget.h \
     view/welcomewidget.h \
     view/mainwindow.h
 
 SOURCES += \
     main.cpp \
+    model/database.cpp \
+    view/connectiondialog.cpp \
     view/loginwidget.cpp \
     view/welcomewidget.cpp \
     view/mainwindow.cpp

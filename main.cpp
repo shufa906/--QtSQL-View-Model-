@@ -1,8 +1,10 @@
 #include "mainwindow.h"
+#include "connectiondialog.h"
 
 #include <QApplication>
 #include <QFont>
 #include <QLibraryInfo>
+#include <QMessageBox>
 #include <QTranslator>
 
 int main(int argc, char *argv[])
@@ -16,6 +18,7 @@ int main(int argc, char *argv[])
     app.setApplicationName(QStringLiteral("HospitalSystem"));
     app.setOrganizationName(QStringLiteral("DGUT"));
 
+    // 让 QMessageBox 的标准按钮（是/否/确定）显示中文
     QTranslator qtTranslator;
     if (qtTranslator.load(QStringLiteral("qt_zh_CN"),
                           QLibraryInfo::location(QLibraryInfo::TranslationsPath)))
@@ -25,7 +28,6 @@ int main(int argc, char *argv[])
     font.setPointSize(10);
     app.setFont(font);
 
-    // 全局样式表：后面各个页面只摆控件，风格统一由这里控制
     app.setStyleSheet(QStringLiteral(
             "QWidget{background:#f4f6f9;color:#233;}"
             "QLineEdit,QComboBox,QDateEdit,QSpinBox,QDoubleSpinBox{background:#ffffff;"
@@ -39,6 +41,13 @@ int main(int argc, char *argv[])
             "QHeaderView::section{background:#f0f4f9;border:none;border-right:1px solid #e0e7f0;"
             "border-bottom:1px solid #dbe3ed;padding:6px;color:#31485e;}"
             "QToolBar{spacing:4px;}"));
+
+    if (!ConnectionDialog::ensureConnection(nullptr)) {
+        QMessageBox::critical(nullptr, QStringLiteral("无法启动"),
+                              QStringLiteral("数据库连接未建立，程序退出。\n"
+                                             "请先启动 MySQL 服务后重新运行。"));
+        return 1;
+    }
 
     MainWindow window;
     window.show();

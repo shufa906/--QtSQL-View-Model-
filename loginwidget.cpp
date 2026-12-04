@@ -1,4 +1,5 @@
 #include "loginwidget.h"
+#include "database.h"
 
 #include <QFormLayout>
 #include <QHBoxLayout>
@@ -56,7 +57,11 @@ LoginWidget::LoginWidget(QWidget *parent)
     buttonLayout->addWidget(loginButton);
     buttonLayout->addStretch();
 
-    m_hintLabel = new QLabel(QStringLiteral("界面阶段：尚未接入数据库，登录动作只做提示"), this);
+    m_hintLabel = new QLabel(QStringLiteral("已连接：%1@%2/%3　默认账号 admin / 123456")
+                                     .arg(Database::config(QStringLiteral("user"), QStringLiteral("root")))
+                                     .arg(Database::config(QStringLiteral("host"), QStringLiteral("127.0.0.1")))
+                                     .arg(Database::config(QStringLiteral("name"), QStringLiteral("hospital"))),
+                             this);
     m_hintLabel->setAlignment(Qt::AlignCenter);
     m_hintLabel->setStyleSheet(QStringLiteral("color:#95a5a6;font-size:12px;"));
 
