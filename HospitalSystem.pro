@@ -13,16 +13,20 @@ INCLUDEPATH += $$PWD/model $$PWD/view
 HEADERS += \
     model/database.h \
     model/userrepository.h \
+    model/patientrepository.h \
     view/connectiondialog.h \
     view/loginwidget.h \
     view/welcomewidget.h \
+    view/patientwidget.h \
     view/mainwindow.h
 
 SOURCES += \
     main.cpp \
     model/database.cpp \
     model/userrepository.cpp \
+    model/patientrepository.cpp \
     view/connectiondialog.cpp \
     view/loginwidget.cpp \
     view/welcomewidget.cpp \
+    view/patientwidget.cpp \
     view/mainwindow.cpp

@@ -1,6 +1,7 @@
 #include "mainwindow.h"
 #include "loginwidget.h"
 #include "welcomewidget.h"
+#include "patientwidget.h"
 
 #include <QAction>
 #include <QLabel>
@@ -25,6 +26,7 @@ MainWindow::MainWindow(QWidget *parent)
     m_stack = new QStackedWidget(this);
     m_stack->addWidget(m_loginPage);
     m_stack->addWidget(m_welcomePage);
+    m_stack->addWidget(m_patientPage);
     setCentralWidget(m_stack);
 
     statusBar()->showMessage(QStringLiteral("开发者 %1　|　Qt SQL + Model/View 实验").arg(kStudentInfo));
@@ -36,6 +38,7 @@ void MainWindow::setupPages()
 {
     m_loginPage = new LoginWidget(this);
     m_welcomePage = new WelcomeWidget(this);
+    m_patientPage = new PatientWidget(this);
 
     connect(m_loginPage, &LoginWidget::loginSucceeded, this, &MainWindow::handleLoginSuccess);
     connect(m_welcomePage, &WelcomeWidget::patientClicked, this, &MainWindow::openPatientPage);
@@ -121,8 +124,10 @@ void MainWindow::showWelcome()
 
 void MainWindow::openPatientPage()
 {
-    QMessageBox::information(this, QStringLiteral("患者管理"),
-                             QStringLiteral("患者列表、查询与删除将在第 6 部分实现。"));
+    if (!m_currentUser.isValid())
+        return;
+    m_patientPage->refresh();
+    switchPage(m_patientPage, QStringLiteral("患者管理"));
 }
 
 void MainWindow::openDoctorPage()

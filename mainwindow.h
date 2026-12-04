@@ -9,6 +9,7 @@ class QLabel;
 class QAction;
 class LoginWidget;
 class WelcomeWidget;
+class PatientWidget;
 
 // 主窗口：所有页面都放进 QStackedWidget，工具栏用代码构建
 class MainWindow : public QMainWindow
@@ -35,6 +36,7 @@ private:
     QStackedWidget *m_stack;
     LoginWidget *m_loginPage;
     WelcomeWidget *m_welcomePage;
+    PatientWidget *m_patientPage;
 
     QLabel *m_titleLabel;
     QLabel *m_userLabel;
